@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { color-scheme: dark; }
+body { background: #0b0f14; color: #e6edf3; }
+select option { background: #0d1117; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #30363d; border-radius: 8px; }
+
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  .print-area, .print-area * { color: #000 !important; background: transparent !important; border-color: #999 !important; }
+  @page { size: A4; margin: 12mm; }
+}
