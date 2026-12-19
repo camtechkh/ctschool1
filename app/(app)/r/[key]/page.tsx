@@ -9,8 +9,10 @@ import { saveRecord, deleteRecord, convertLead } from "@/lib/actions";
 import { money, date } from "@/lib/format";
 import { Badge, Flash, PageHeader, Card, btnPrimary, btnGhost, input, th, td } from "@/components/ui";
 import ConfirmButton from "@/components/ConfirmButton";
+import ExportBar from "@/components/ExportBar";
+import ReportHeader from "@/components/ReportHeader";
 
-const PAGE = 20;
+const PAGE = 25;
 
 export default async function ResourcePage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<Record<string, string>> }) {
   const { key } = await params;
@@ -34,10 +36,11 @@ export default async function ResourcePage({ params, searchParams }: { params: P
     }
   }
   const w = where.length ? "WHERE " + where.join(" AND ") : "";
-  const page = Math.max(1, Number(sp.page) || 1);
+  const all = sp.all === "1";
+  const page = all ? 1 : Math.max(1, Number(sp.page) || 1);
   const [{ n }] = await sql<{ n: number }>(`SELECT COUNT(*)::int AS n FROM ${res.from} ${w}`, vals);
-  const rows = await sql(`SELECT ${res.select} FROM ${res.from} ${w} ORDER BY ${res.orderBy} LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`, vals);
-  const pages = Math.max(1, Math.ceil(n / PAGE));
+  const rows = await sql(`SELECT ${res.select} FROM ${res.from} ${w} ORDER BY ${res.orderBy} ${all ? "LIMIT 5000" : `LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`}`, vals);
+  const pages = all ? 1 : Math.max(1, Math.ceil(n / PAGE));
 
   // ---- form ----
   const editId = Number(sp.edit || 0);
@@ -67,7 +70,8 @@ export default async function ResourcePage({ params, searchParams }: { params: P
     <div>
       <PageHeader title={res.title} sub={`${mod.icon} ${mod.kh} · ${mod.en} — សរុប ${n}`}>
         {!showForm && <Link href={qs({ new: 1 })} className={btnPrimary}>＋ បន្ថែមថ្មី</Link>}
-        {key === "leads" && <Link href="/enroll" className={btnGhost}>📝 ចុះឈ្មោះសិស្សថ្មី</Link>}
+        {key === "leads" && <Link href="/students/new" className={btnGhost}>📝 ចុះឈ្មោះសិស្សថ្មី</Link>}
+        <ExportBar target="list-area" filename={res.titleEn} title={res.title} landscape={res.columns.length > 6} />
       </PageHeader>
       <Flash sp={sp} />
 
@@ -97,15 +101,17 @@ export default async function ResourcePage({ params, searchParams }: { params: P
           ))}
           <button className={btnGhost}>🔍 ត្រង</button>
           {(sp.q || res.filters?.some((f) => sp[f.name])) && <Link href={`/r/${key}`} className={btnGhost}>សម្អាត</Link>}
+          {!all && pages > 1 && <Link href={qs({ all: 1 })} className={btnGhost}>បង្ហាញទាំងអស់ ({n})</Link>}
         </form>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" id="list-area">
+          <ReportHeader title={res.title} sub={`សរុប ${n}`} />
           <table className="w-full">
             <thead className="border-b border-white/10">
               <tr>
                 <th className={th}>#</th>
                 {res.columns.map((c) => <th key={c.key} className={th}>{c.label}</th>)}
-                <th className={`${th} text-right`}>សកម្មភាព</th>
+                <th className={`${th} no-export text-right print:hidden`}>សកម្មភាព</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -123,7 +129,7 @@ export default async function ResourcePage({ params, searchParams }: { params: P
                     if (c.link && res.detail) content = <Link href={res.detail + r.id} className="text-sky-300 hover:underline">{content}</Link>;
                     return <td key={c.key} className={td}>{content}</td>;
                   })}
-                  <td className={`${td} whitespace-nowrap text-right`}>
+                  <td className={`${td} no-export whitespace-nowrap text-right print:hidden`}>
                     <div className="flex justify-end gap-1">
                       {res.detail && <Link href={res.detail + r.id} className="rounded px-2 py-1 text-xs text-sky-300 hover:bg-white/5">មើល</Link>}
                       {key === "leads" && r.status !== "ENROLLED" && (
@@ -163,7 +169,8 @@ export default async function ResourcePage({ params, searchParams }: { params: P
 }
 
 function FieldInput({ f, value, options }: { f: Field; value: any; options?: { id: number; label: string }[] }) {
-  const def = value ?? (typeof f.default === "function" ? f.default() : f.default) ?? "";
+  const raw = value ?? (typeof f.default === "function" ? f.default() : f.default) ?? "";
+  const def = typeof raw === "boolean" ? String(raw) : raw;
   const wrap = f.half ? "" : "md:col-span-2";
   let control: React.ReactNode;
   if (f.type === "textarea") control = <textarea name={f.name} defaultValue={def} rows={3} className={input} />;

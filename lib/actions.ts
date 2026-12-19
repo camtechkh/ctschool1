@@ -100,7 +100,7 @@ export async function saveRecord(key: string, fd: FormData) {
 export async function deleteRecord(key: string, id: number, ret?: string) {
   const res = RESOURCES[key];
   if (!res) throw new Error("Unknown resource");
-  const s = await requireSession(res.adminOnly ? ["ADMIN"] : ["ADMIN", "STAFF"]);
+  const s = await requireSession(res.adminOnly ? ["ADMIN"] : ["ADMIN", "ACCOUNTANT", "STAFF"]);
   const to = ret || `/r/${key}`;
   if (key === "users" && id === s.id) back(to, { err: "មិនអាចលុបគណនីខ្លួនឯងបានទេ" });
   try {
@@ -114,7 +114,7 @@ export async function deleteRecord(key: string, id: number, ret?: string) {
 
 // ---------- Academic: enrollment ----------
 export async function enrollStudent(classId: number, fd: FormData) {
-  await requireSession(["ADMIN", "STAFF"]);
+  await requireSession(["ADMIN", "ACCOUNTANT", "STAFF"]);
   const studentId = Number(fd.get("student_id"));
   const makeInvoice = fd.get("invoice") === "on";
   const to = `/classes/${classId}`;
@@ -141,7 +141,7 @@ async function createCourseInvoice(studentId: number, classId: number) {
 }
 
 export async function unenrollStudent(classId: number, studentId: number) {
-  await requireSession(["ADMIN", "STAFF"]);
+  await requireSession(["ADMIN", "ACCOUNTANT", "STAFF"]);
   await sql("DELETE FROM enrollments WHERE class_id=$1 AND student_id=$2", [classId, studentId]);
   revalidatePath(`/classes/${classId}`);
   back(`/classes/${classId}`, { ok: "បានដកសិស្សចេញពីថ្នាក់" });
@@ -195,12 +195,14 @@ export async function saveScores(examId: number, fd: FormData) {
 
 // ---------- Finance ----------
 export async function addPayment(invoiceId: number, fd: FormData) {
-  await requireSession(["ADMIN", "STAFF"]);
+  await requireSession(["ADMIN", "ACCOUNTANT", "STAFF"]);
   const to = `/invoices/${invoiceId}`;
   const amount = Number(fd.get("amount"));
   if (!(amount > 0)) back(to, { err: "ទឹកប្រាក់មិនត្រឹមត្រូវ" });
-  await sql("INSERT INTO payments (invoice_id,amount,method,paid_at,note) VALUES ($1,$2,$3,$4,$5)", [
-    invoiceId, amount, String(fd.get("method") || "CASH"), String(fd.get("paid_at") || "") || new Date().toISOString().slice(0, 10), String(fd.get("note") || ""),
+  const paidAt = String(fd.get("paid_at") || "") || new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  const { receiptNo } = await import("./numbering");
+  await sql("INSERT INTO payments (invoice_id,amount,method,paid_at,note,receipt_no) VALUES ($1,$2,$3,$4,$5,$6)", [
+    invoiceId, amount, String(fd.get("method") || "CASH"), paidAt, String(fd.get("note") || ""), await receiptNo(paidAt),
   ]);
   revalidatePath("/", "layout");
   back(to, { ok: "បានទទួលការទូទាត់" });
@@ -215,14 +217,14 @@ export async function deletePayment(invoiceId: number, paymentId: number) {
 
 // ---------- Marketing & Enrollment ----------
 export async function convertLead(leadId: number) {
-  await requireSession(["ADMIN", "STAFF"]);
+  await requireSession(["ADMIN", "ACCOUNTANT", "STAFF"]);
   const l = await one<any>("SELECT * FROM leads WHERE id=$1", [leadId]);
   if (!l) back("/r/leads", { err: "រកមិនឃើញ" });
-  back("/enroll", { lead: String(leadId) });
+  back("/students/new", { lead: String(leadId) });
 }
 
 export async function enrollNew(fd: FormData) {
-  await requireSession(["ADMIN", "STAFF"]);
+  await requireSession(["ADMIN", "ACCOUNTANT", "STAFF"]);
   const name = String(fd.get("name_kh") || "").trim();
   if (!name) back("/enroll", { err: "សូមបញ្ចូលឈ្មោះសិស្ស" });
   const classId = Number(fd.get("class_id") || 0);
@@ -257,8 +259,8 @@ export async function enrollNew(fd: FormData) {
 export async function saveSettings(fd: FormData) {
   await requireSession(["ADMIN"]);
   await sql(
-    "UPDATE settings SET school_name=$1, school_name_en=$2, address=$3, phone=$4, email=$5, academic_year=$6 WHERE id=1",
-    ["school_name", "school_name_en", "address", "phone", "email", "academic_year"].map((k) => String(fd.get(k) || ""))
+    "UPDATE settings SET school_name=$1, school_name_en=$2, address=$3, phone=$4, email=$5, academic_year=$6, signer_name=$7, signer_title=$8 WHERE id=1",
+    ["school_name", "school_name_en", "address", "phone", "email", "academic_year", "signer_name", "signer_title"].map((k) => String(fd.get(k) || ""))
   );
   revalidatePath("/", "layout");
   back("/settings", { ok: "បានរក្សាទុក" });

@@ -2,7 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 
-export type Session = { id: number; name: string; email: string; role: "ADMIN" | "STAFF" | "TEACHER" };
+import type { Role } from "./modules";
+export type Session = { id: number; name: string; email: string; role: Role };
 
 const COOKIE = "sms_session";
 const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET || "please-set-AUTH_SECRET-in-vercel");

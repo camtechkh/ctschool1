@@ -3,7 +3,7 @@ import { sql } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { grade } from "@/lib/format";
 import { Card, PageHeader, btnGhost, input, th, td } from "@/components/ui";
-import PrintButton from "@/components/PrintButton";
+import ExportBar from "@/components/ExportBar";
 
 export default async function Ranking({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireSession();
@@ -30,17 +30,18 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
   return (
     <div>
       <PageHeader title="លទ្ធផល និងចំណាត់ថ្នាក់" sub="📝 គ្រប់គ្រងការប្រឡង · Examination">
-        <PrintButton className={btnGhost} />
+        <ExportBar target="rank-area" filename="Ranking" title="លទ្ធផល និងចំណាត់ថ្នាក់" landscape />
         <Link href="/r/exams" className={btnGhost}>បញ្ជីការប្រឡង</Link>
       </PageHeader>
-      <Card className="print-area">
+      <Card>
         <form className="mb-4 flex gap-2 print:hidden">
           <select name="class" defaultValue={classId} className={`${input} max-w-md`}>
             {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <button className={btnGhost}>បង្ហាញ</button>
         </form>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" id="rank-area">
+          <div className="export-only mb-3 text-center text-lg font-bold">លទ្ធផល និងចំណាត់ថ្នាក់ · {classes.find((c) => c.id === classId)?.name}</div>
           <table className="w-full"><thead className="border-b border-white/10"><tr>
             <th className={th}>ចំណាត់ថ្នាក់</th><th className={th}>កូដ</th><th className={th}>ឈ្មោះ</th>
             {exams.map((e) => <th key={e.id} className={th}>{e.name} (/{e.max_score})</th>)}

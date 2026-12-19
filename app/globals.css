@@ -13,3 +13,12 @@ select option { background: #0d1117; }
   .print-area, .print-area * { color: #000 !important; background: transparent !important; border-color: #999 !important; }
   @page { size: A4; margin: 12mm; }
 }
+
+/* Light look while exporting to image / PDF */
+.exporting { background: #fff !important; color: #111 !important; padding: 16px !important; border-radius: 0 !important; }
+.exporting * { color: #111 !important; border-color: #cbd5e1 !important; box-shadow: none !important; }
+.exporting .bg-\[\#161b22\], .exporting .bg-\[\#0d1117\], .exporting [class*="bg-white/"], .exporting [class*="bg-slate-"] { background: transparent !important; }
+.exporting [class*="ring-"] { --tw-ring-color: #cbd5e1 !important; }
+.exporting .export-only { display: block !important; }
+.export-only { display: none; }
+@media print { .export-only { display: block !important; } }

@@ -17,9 +17,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       (SELECT COUNT(*) FROM students WHERE registered_at >= $1) AS new_students,
       (SELECT COUNT(*) FROM teachers WHERE status='ACTIVE') AS teachers,
       (SELECT COUNT(*) FROM classes WHERE status='RUNNING') AS classes,
-      (SELECT COALESCE(SUM(amount),0) FROM payments WHERE paid_at >= $1) AS income,
+      ((SELECT COALESCE(SUM(amount),0) FROM payments WHERE paid_at >= $1) + (SELECT COALESCE(SUM(amount),0) FROM incomes WHERE income_date >= $1)) AS income,
       (SELECT COALESCE(SUM(amount),0) FROM expenses WHERE expense_date >= $1) AS expense,
-      (SELECT COALESCE(SUM(GREATEST(i.amount-i.discount-COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.invoice_id=i.id),0),0)),0) FROM invoices i) AS owed,
+      (SELECT COALESCE(SUM(GREATEST(i.amount-i.discount-COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.invoice_id=i.id),0),0)),0) FROM invoices i WHERE NOT i.cancelled) AS owed,
       (SELECT COUNT(*) FROM leads WHERE status IN ('NEW','CONTACTED','TRIAL')) AS open_leads,
       (SELECT ROUND(100.0*COUNT(*) FILTER (WHERE status IN ('P','L'))/NULLIF(COUNT(*),0)) FROM attendance WHERE att_date >= $2::date - 6) AS att_rate`,
     [m0, today]
@@ -39,7 +39,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const owing = await sql<any>(
     `SELECT i.id, i.number, i.due_date, s.name_kh, (i.amount-i.discount-COALESCE(SUM(p.amount),0)) AS balance
      FROM invoices i JOIN students s ON s.id=i.student_id LEFT JOIN payments p ON p.invoice_id=i.id
-     GROUP BY i.id, s.name_kh HAVING i.amount-i.discount-COALESCE(SUM(p.amount),0) > 0
+     WHERE NOT i.cancelled GROUP BY i.id, s.name_kh HAVING i.amount-i.discount-COALESCE(SUM(p.amount),0) > 0
      ORDER BY i.due_date NULLS LAST LIMIT 6`
   );
   const recent = await sql<any>(
@@ -66,14 +66,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <Flash sp={sp} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="សិស្សកំពុងសិក្សា" value={st.students} icon="🎓" tone="blue" href="/r/students" />
+        <Stat label="សិស្សកំពុងសិក្សា" value={st.students} icon="🎓" tone="blue" href="/students" />
         <Stat label="ថ្នាក់កំពុងដំណើរការ" value={st.classes} icon="🏫" tone="violet" href="/r/classes" />
         <Stat label="គ្រូបង្រៀន" value={st.teachers} icon="👩‍🏫" tone="green" href="/r/teachers" />
         <Stat label="នៅជំពាក់សរុប" value={money(st.owed)} icon="⏳" tone="amber" href="/r/invoices?pay=UNPAID" />
-        <Stat label="ចំណូលខែនេះ" value={money(st.income)} icon="📈" tone="green" href="/finance" />
+        <Stat label="ចំណូលខែនេះ" value={money(st.income)} icon="📈" tone="green" href="/reports" />
         <Stat label="ចំណាយខែនេះ" value={money(st.expense)} icon="📉" tone="red" href="/r/expenses" />
-        <Stat label="ចំណេញ/ខាតខែនេះ" value={money(profit)} icon="💵" tone={profit >= 0 ? "green" : "red"} href="/finance" />
-        <Stat label="សិស្សចុះឈ្មោះថ្មីខែនេះ" value={st.new_students} icon="🆕" tone="blue" href="/r/students" />
+        <Stat label="ចំណេញ/ខាតខែនេះ" value={money(profit)} icon="💵" tone={profit >= 0 ? "green" : "red"} href="/reports" />
+        <Stat label="សិស្សចុះឈ្មោះថ្មីខែនេះ" value={st.new_students} icon="🆕" tone="blue" href="/students" />
       </div>
 
       {/* Organization flow (from the structure chart) */}
@@ -104,7 +104,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title={`⚠ សិស្សជំពាក់ប្រាក់ (${owing.length})`} right={<Link href="/r/invoices?pay=UNPAID" className="text-xs text-sky-300">មើលទាំងអស់</Link>}>
+        <Card title={`⚠ សិស្សជំពាក់ប្រាក់ (${owing.length})`} right={<Link href="/notifications" className="text-xs text-sky-300">មើលទាំងអស់</Link>}>
           <div className="space-y-2">
             {owing.map((o) => {
               const late = o.due_date && o.due_date < today;

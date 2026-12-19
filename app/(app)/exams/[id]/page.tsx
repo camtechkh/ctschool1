@@ -5,7 +5,8 @@ import { requireSession } from "@/lib/auth";
 import { saveScores } from "@/lib/actions";
 import { date, grade } from "@/lib/format";
 import { Badge, Card, Flash, PageHeader, btnGhost, btnPrimary, input, th, td } from "@/components/ui";
-import PrintButton from "@/components/PrintButton";
+import ExportBar from "@/components/ExportBar";
+import { sendExamResults } from "@/lib/actions2";
 
 export default async function ExamPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   await requireSession();
@@ -26,7 +27,8 @@ export default async function ExamPage({ params, searchParams }: { params: Promi
     <div>
       <PageHeader title={ex.name} sub={`📝 ${ex.class_name} · ${date(ex.exam_date)} · ពិន្ទុពេញ ${ex.max_score}`}>
         <Badge value={ex.exam_type} options="examType" />
-        <PrintButton className={btnGhost} />
+        <ExportBar target="exam-area" filename={`Exam_${id}`} title={`${ex.name} — ${ex.class_name}`} />
+        <form action={sendExamResults.bind(null, id)}><button className={btnGhost}>✈️ ផ្ញើលទ្ធផលទៅ Telegram</button></form>
         <Link href={`/r/exams?edit=${id}`} className={btnGhost}>✏️ កែប្រែ</Link>
       </PageHeader>
       <Flash sp={sp} />
@@ -35,9 +37,10 @@ export default async function ExamPage({ params, searchParams }: { params: Promi
           <div key={k} className="rounded-xl border border-white/10 bg-[#161b22] p-3"><div className="text-xs text-slate-400">{k}</div><div className="text-xl font-semibold text-white">{v}</div></div>
         ))}
       </div>
-      <Card className="print-area">
+      <Card>
         <form action={saveScores.bind(null, id)}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" id="exam-area">
+            <div className="export-only mb-3 text-center"><div className="text-lg font-bold">{ex.name}</div><div className="text-sm">{ex.class_name} · {date(ex.exam_date)} · ពិន្ទុពេញ {ex.max_score}</div></div>
             <table className="w-full"><thead className="border-b border-white/10"><tr>
               <th className={th}>#</th><th className={th}>កូដ</th><th className={th}>ឈ្មោះ</th><th className={th}>ពិន្ទុ</th><th className={th}>និទ្ទេស</th><th className={th}>ចំណាត់ថ្នាក់</th><th className={th}>មតិ</th></tr></thead>
               <tbody className="divide-y divide-white/5">

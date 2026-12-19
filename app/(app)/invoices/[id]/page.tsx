@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { sql, one } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { addPayment, deletePayment } from "@/lib/actions";
+import { cancelInvoice, sendInvoiceTelegram } from "@/lib/actions2";
 import { money, date, todayISO } from "@/lib/format";
 import { optionList } from "@/lib/options";
 import { Badge, Card, Flash, PageHeader, btnGhost, btnPrimary, input } from "@/components/ui";
@@ -14,7 +15,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   const id = Number((await params).id);
   const sp = await searchParams;
   const inv = await one<any>(
-    `SELECT i.*, s.code, s.name_kh, s.name_en, s.phone, s.address FROM invoices i JOIN students s ON s.id=i.student_id WHERE i.id=$1`, [id]
+    `SELECT i.*, s.code, s.name_kh, s.name_en, s.phone, s.address, s.telegram_chat_id FROM invoices i JOIN students s ON s.id=i.student_id WHERE i.id=$1`, [id]
   );
   if (!inv) notFound();
   const pays = await sql<any>("SELECT * FROM payments WHERE invoice_id=$1 ORDER BY paid_at, id", [id]);
@@ -22,7 +23,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   const total = inv.amount - inv.discount;
   const paid = pays.reduce((a, p) => a + p.amount, 0);
   const bal = total - paid;
-  const status = bal <= 0 ? "PAID" : paid > 0 ? "PARTIAL" : "UNPAID";
+  const status = inv.cancelled ? "CANCELLED" : bal <= 0 ? "PAID" : paid > 0 ? "PARTIAL" : "UNPAID";
   return (
     <div className="space-y-4">
       <div className="print:hidden">
@@ -30,6 +31,10 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           <PrintButton className={btnGhost} />
           <Link href={`/students/${inv.student_id}`} className={btnGhost}>👤 សិស្ស</Link>
           <Link href={`/r/invoices?edit=${id}`} className={btnGhost}>✏️ កែប្រែ</Link>
+          {inv.telegram_chat_id && <form action={sendInvoiceTelegram.bind(null, id)}><button className={btnGhost}>✈️ ផ្ញើ Telegram</button></form>}
+          {(session.role === "ADMIN" || session.role === "ACCOUNTANT") && (
+            <form action={cancelInvoice.bind(null, id, !!inv.cancelled)}><ConfirmButton message={inv.cancelled ? "ស្តារវិក្កយបត្រនេះ?" : "លុបចោលវិក្កយបត្រនេះ?"} className={btnGhost}>{inv.cancelled ? "↩ ស្តារ" : "🚫 លុបចោល"}</ConfirmButton></form>
+          )}
         </PageHeader>
         <Flash sp={sp} />
       </div>
@@ -68,7 +73,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
               <div className="mb-2 text-sm text-slate-400">ប្រវត្តិការទូទាត់</div>
               {pays.map((p) => (
                 <div key={p.id} className="flex items-center justify-between border-b border-white/5 py-1.5 text-sm">
-                  <span>{date(p.paid_at)} · <Badge value={p.method} options="method" /> {p.note}</span>
+                  <span>{p.receipt_no} · {date(p.paid_at)} · <Badge value={p.method} options="method" /> {p.note}</span>
                   <span className="flex items-center gap-3">{money(p.amount)}
                     {session.role === "ADMIN" && (
                       <form action={deletePayment.bind(null, id, p.id)} className="print:hidden"><ConfirmButton className="text-xs text-rose-300">លុប</ConfirmButton></form>
@@ -83,7 +88,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             <div>ហត្ថលេខាបេឡាករ<div className="mt-14 border-t border-slate-400" /></div>
           </div>
         </div>
-        {bal > 0 && (
+        {bal > 0 && !inv.cancelled && (
           <Card title="ទទួលការទូទាត់" className="h-fit print:hidden">
             <form action={addPayment.bind(null, id)} className="space-y-3">
               <label className="block"><span className="mb-1 block text-xs text-slate-400">ទឹកប្រាក់ ($)</span>

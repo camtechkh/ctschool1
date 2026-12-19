@@ -30,9 +30,24 @@ await client.connect();
 await client.query(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
 console.log("✓ Tables ready");
 
+
+// ---------- Fill new v1.1 fields on existing rows ----------
+async function fixups() {
+  const cls = await client.query("SELECT id, schedule FROM classes WHERE COALESCE(start_time,'')=''");
+  for (const c of cls.rows) {
+    const m = (c.schedule || "").match(/(Mon-Fri|Sat-Sun)\s+(\d\d:\d\d)\s*[–-]\s*(\d\d:\d\d)/);
+    if (m) await client.query("UPDATE classes SET days=$1, start_time=$2, end_time=$3 WHERE id=$4", [m[1] === "Sat-Sun" ? "Sat,Sun" : "Mon,Tue,Wed,Thu,Fri", m[2], m[3], c.id]);
+  }
+  await client.query("UPDATE classes SET code = 'CLS-' || EXTRACT(YEAR FROM COALESCE(start_date, CURRENT_DATE))::int || '-' || LPAD(id::text, 3, '0') WHERE code IS NULL");
+  await client.query("UPDATE payments SET receipt_no = 'PMT-' || to_char(paid_at, 'YYYYMM') || '-' || LPAD(id::text, 4, '0') WHERE receipt_no IS NULL");
+  await client.query("UPDATE invoices i SET class_id = e.class_id FROM enrollments e WHERE i.class_id IS NULL AND e.student_id=i.student_id AND i.kind='TUITION'");
+  await client.query("UPDATE expenses SET category='SALARY_STAFF' WHERE category='SALARY'");
+}
+
 const { rows } = await client.query("SELECT COUNT(*)::int AS n FROM users");
 if (rows[0].n > 0) {
-  console.log("✓ Data already exists — no seeding");
+  await fixups();
+  console.log("✓ Data already exists — no seeding (new fields updated)");
   await client.end();
   process.exit(0);
 }
@@ -231,6 +246,10 @@ for (const [i, l] of leadRows.entries()) {
 
 await q(`INSERT INTO notices (title,body,notice_date) VALUES ($1,$2,$3)`, ["ឈប់សម្រាកបុណ្យចូលឆ្នាំ", "សាលាឈប់សម្រាក ៣ ថ្ងៃ។", d(-1)]);
 
+// other income + an issued certificate
+await q(`INSERT INTO incomes (income_date,category,description,amount,method) VALUES ($1,'BOOK','លក់សៀវភៅ English Book 1',24,'CASH'),($2,'CERTIFICATE','ថ្លៃសញ្ញាបត្រ',6,'ABA')`, [d(-2), d(-6)]);
 await q("COMMIT");
+await fixups();
+await q("UPDATE classes SET capacity = CASE WHEN days='Sat,Sun' THEN 20 ELSE 15 END");
 console.log(`✓ Sample data created. Login: ${adminEmail}`);
 await client.end();

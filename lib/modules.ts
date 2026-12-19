@@ -1,63 +1,81 @@
-// The 8 modules from the organization chart, and the pages under each one
-export type NavItem = { href: string; label: string; adminOnly?: boolean };
-export type Module = { key: string; kh: string; en: string; icon: string; color: string; items: NavItem[] };
+// The 8 modules from the organization chart, and the pages under each one (all TCC features included)
+export type Role = "ADMIN" | "ACCOUNTANT" | "STAFF" | "TEACHER";
+export type NavItem = { href: string; label: string; roles?: Role[] };
+export type Module = { key: string; kh: string; en: string; icon: string; items: NavItem[] };
+
+export const FINANCE_ROLES: Role[] = ["ADMIN", "ACCOUNTANT", "STAFF"];
+const MONEY: Role[] = ["ADMIN", "ACCOUNTANT"];
 
 export const MODULES: Module[] = [
   {
-    key: "student", kh: "គ្រប់គ្រងសិស្ស", en: "Student Management", icon: "🎓", color: "from-sky-500 to-blue-600",
-    items: [{ href: "/r/students", label: "បញ្ជីសិស្ស" }],
+    key: "student", kh: "គ្រប់គ្រងសិស្ស", en: "Student Management", icon: "🎓",
+    items: [
+      { href: "/students", label: "បញ្ជីសិស្ស" },
+      { href: "/students/new", label: "បន្ថែមសិស្សថ្មី", roles: FINANCE_ROLES },
+      { href: "/cards", label: "កាតសិស្ស / បណ្ណសរសើរ" },
+      { href: "/r/certificates", label: "សញ្ញាបត្រដែលបានចេញ" },
+    ],
   },
   {
-    key: "teacher", kh: "គ្រប់គ្រងគ្រូ", en: "Teacher Management", icon: "👩‍🏫", color: "from-emerald-500 to-teal-600",
-    items: [{ href: "/r/teachers", label: "បញ្ជីគ្រូ" }],
+    key: "teacher", kh: "គ្រប់គ្រងគ្រូ", en: "Teacher Management", icon: "👩‍🏫",
+    items: [
+      { href: "/r/teachers", label: "គ្រូបង្រៀន" },
+      { href: "/teacher-reports", label: "របាយការណ៍ពីគ្រូ" },
+      { href: "/salary", label: "របាយការណ៍ប្រាក់ខែ", roles: MONEY },
+    ],
   },
   {
-    key: "academic", kh: "គ្រប់គ្រងការសិក្សា", en: "Academic Management", icon: "📚", color: "from-indigo-500 to-violet-600",
+    key: "academic", kh: "គ្រប់គ្រងការសិក្សា", en: "Academic Management", icon: "📚",
     items: [
       { href: "/r/courses", label: "វគ្គសិក្សា" },
-      { href: "/r/classes", label: "ថ្នាក់រៀន" },
+      { href: "/r/classes", label: "ថ្នាក់រៀន / កាលវិភាគ" },
+      { href: "/class-lists", label: "បញ្ជីសិស្សតាមថ្នាក់" },
     ],
   },
   {
-    key: "finance", kh: "គ្រប់គ្រងហិរញ្ញវត្ថុ", en: "Financial Management", icon: "💰", color: "from-amber-500 to-orange-600",
+    key: "finance", kh: "គ្រប់គ្រងហិរញ្ញវត្ថុ", en: "Financial Management", icon: "💰",
     items: [
-      { href: "/finance", label: "សង្ខេបហិរញ្ញវត្ថុ" },
-      { href: "/r/invoices", label: "វិក្កយបត្រ" },
-      { href: "/payments", label: "ការទូទាត់" },
-      { href: "/r/expenses", label: "ចំណាយ" },
+      { href: "/r/invoices", label: "វិក្កយបត្រ", roles: FINANCE_ROLES },
+      { href: "/payments", label: "ការទូទាត់", roles: FINANCE_ROLES },
+      { href: "/income", label: "ចំណូល", roles: FINANCE_ROLES },
+      { href: "/r/expenses", label: "ចំណាយ", roles: FINANCE_ROLES },
+      { href: "/net-balance", label: "ចំណេញ-ខាត", roles: MONEY },
+      { href: "/daily-closing", label: "បិទបញ្ជីប្រចាំថ្ងៃ", roles: FINANCE_ROLES },
+      { href: "/reports", label: "របាយការណ៍", roles: MONEY },
     ],
   },
   {
-    key: "attendance", kh: "គ្រប់គ្រងវត្តមាន", en: "Attendance", icon: "🗓️", color: "from-cyan-500 to-sky-600",
+    key: "attendance", kh: "គ្រប់គ្រងវត្តមាន", en: "Attendance", icon: "🗓️",
     items: [
-      { href: "/attendance", label: "ស្រង់វត្តមាន" },
+      { href: "/attendance", label: "តារាងវត្តមាន (ប្រចាំខែ)" },
       { href: "/attendance/report", label: "របាយការណ៍វត្តមាន" },
     ],
   },
   {
-    key: "exam", kh: "គ្រប់គ្រងការប្រឡង", en: "Examination", icon: "📝", color: "from-fuchsia-500 to-pink-600",
+    key: "exam", kh: "គ្រប់គ្រងការប្រឡង", en: "Examination", icon: "📝",
     items: [
       { href: "/r/exams", label: "ការប្រឡង" },
       { href: "/exams/ranking", label: "លទ្ធផល និងចំណាត់ថ្នាក់" },
     ],
   },
   {
-    key: "admin", kh: "គ្រប់គ្រងរដ្ឋបាល", en: "Administration", icon: "🏛️", color: "from-slate-500 to-slate-700",
+    key: "admin", kh: "គ្រប់គ្រងរដ្ឋបាល", en: "Administration", icon: "🏛️",
     items: [
       { href: "/r/staff", label: "បុគ្គលិក" },
+      { href: "/notifications", label: "ការជូនដំណឹង / Telegram" },
       { href: "/r/notices", label: "សេចក្តីជូនដំណឹង" },
-      { href: "/r/users", label: "អ្នកប្រើប្រាស់", adminOnly: true },
-      { href: "/settings", label: "ព័ត៌មានសាលា", adminOnly: true },
+      { href: "/r/users", label: "អ្នកប្រើប្រាស់", roles: ["ADMIN"] },
+      { href: "/settings", label: "ការកំណត់", roles: ["ADMIN"] },
     ],
   },
   {
-    key: "marketing", kh: "ទីផ្សារ និងចុះឈ្មោះ", en: "Marketing & Enrollment", icon: "📣", color: "from-rose-500 to-red-600",
+    key: "marketing", kh: "ទីផ្សារ និងចុះឈ្មោះ", en: "Marketing & Enrollment", icon: "📣",
     items: [
       { href: "/r/leads", label: "អ្នកចាប់អារម្មណ៍ (Leads)" },
       { href: "/r/campaigns", label: "យុទ្ធនាការ" },
-      { href: "/enroll", label: "ចុះឈ្មោះសិស្សថ្មី" },
+      { href: "/students/new", label: "ចុះឈ្មោះសិស្សថ្មី", roles: FINANCE_ROLES },
     ],
   },
 ];
 
-export const moduleByKey = (k: string) => MODULES.find((m) => m.key === k);
+export const canSee = (item: NavItem, role: string) => !item.roles || item.roles.includes(role as Role);

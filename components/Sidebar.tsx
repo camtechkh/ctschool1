@@ -2,12 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { MODULES } from "@/lib/modules";
+import { MODULES, canSee } from "@/lib/modules";
 
 export default function Sidebar({ role, schoolName }: { role: string; schoolName: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const active = (href: string) => path === href || (href !== "/dashboard" && path.startsWith(href + "/"));
+  const active = (href: string) => path === href || (href !== "/dashboard" && href !== "/students" && path.startsWith(href + "/")) || (href === "/students" && /^\/students\/\d+/.test(path));
   const nav = (
     <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-6">
       <Link href="/dashboard" onClick={() => setOpen(false)}
@@ -15,7 +15,7 @@ export default function Sidebar({ role, schoolName }: { role: string; schoolName
         🏠 ផ្ទាំងគ្រប់គ្រង
       </Link>
       {MODULES.map((m) => {
-        const items = m.items.filter((i) => !i.adminOnly || role === "ADMIN");
+        const items = m.items.filter((i) => canSee(i, role));
         if (!items.length) return null;
         return (
           <div key={m.key}>
@@ -23,7 +23,7 @@ export default function Sidebar({ role, schoolName }: { role: string; schoolName
               <span>{m.icon}</span> {m.kh}
             </div>
             {items.map((i) => (
-              <Link key={i.href} href={i.href} onClick={() => setOpen(false)}
+              <Link key={m.key + i.href} href={i.href} onClick={() => setOpen(false)}
                 className={`block rounded-lg px-3 py-1.5 pl-8 text-sm ${active(i.href) ? "bg-brand-500/20 text-white" : "text-slate-300 hover:bg-white/5"}`}>
                 {i.label}
               </Link>

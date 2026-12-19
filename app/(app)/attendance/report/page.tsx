@@ -3,7 +3,8 @@ import { sql } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { todayISO, monthStartISO, date } from "@/lib/format";
 import { Card, PageHeader, btnGhost, input, th, td } from "@/components/ui";
-import PrintButton from "@/components/PrintButton";
+import ExportBar from "@/components/ExportBar";
+import ReportHeader from "@/components/ReportHeader";
 
 export default async function AttendanceReport({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireSession();
@@ -24,10 +25,10 @@ export default async function AttendanceReport({ searchParams }: { searchParams:
   return (
     <div>
       <PageHeader title="របាយការណ៍វត្តមាន" sub={`🗓️ ${date(from)} → ${date(to)}`}>
-        <PrintButton className={btnGhost} />
-        <Link href="/attendance" className={btnGhost}>ស្រង់វត្តមាន</Link>
+        <ExportBar target="att-report" filename="Attendance_Report" title="របាយការណ៍វត្តមាន" />
+        <Link href="/attendance" className={btnGhost}>តារាងវត្តមាន</Link>
       </PageHeader>
-      <Card className="print-area">
+      <Card>
         <form className="mb-4 flex flex-wrap gap-2 print:hidden">
           <input type="date" name="from" defaultValue={from} className={`${input} w-auto`} />
           <input type="date" name="to" defaultValue={to} className={`${input} w-auto`} />
@@ -37,7 +38,8 @@ export default async function AttendanceReport({ searchParams }: { searchParams:
           </select>
           <button className={btnGhost}>🔍 បង្ហាញ</button>
         </form>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" id="att-report">
+          <ReportHeader title="របាយការណ៍វត្តមាន" sub={`${date(from)} → ${date(to)}`} />
           <table className="w-full"><thead className="border-b border-white/10"><tr>
             <th className={th}>កូដ</th><th className={th}>ឈ្មោះ</th><th className={th}>ថ្នាក់</th><th className={th}>វត្តមាន</th><th className={th}>យឺត</th><th className={th}>ច្បាប់</th><th className={th}>អវត្តមាន</th><th className={th}>អត្រា</th></tr></thead>
             <tbody className="divide-y divide-white/5">
