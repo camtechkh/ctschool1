@@ -14,7 +14,7 @@ export type Field = {
   half?: boolean;
 };
 
-export type Column = { key: string; label: string; fmt?: "money" | "date" | "badge"; options?: string; link?: boolean };
+export type Column = { key: string; label: string; fmt?: "money" | "date" | "datetime" | "badge"; options?: string; link?: boolean };
 
 export type Resource = {
   key: string;
@@ -364,21 +364,50 @@ export const RESOURCES: Record<string, Resource> = {
     ],
   },
 
+  books: {
+    key: "books", table: "books", module: "finance", title: "សៀវភៅ", titleEn: "Books",
+    from: "books t LEFT JOIN courses co ON co.id=t.course_id",
+    select: "t.*, co.name AS course_name, (SELECT COALESCE(SUM(qty),0) FROM book_sales b WHERE b.book_id=t.id)::int AS sold",
+    search: ["t.code", "t.title"],
+    orderBy: "t.code",
+    columns: [
+      { key: "code", label: "កូដ" }, { key: "title", label: "ចំណងជើង" }, { key: "course_name", label: "វគ្គ" },
+      { key: "price", label: "តម្លៃលក់", fmt: "money" }, { key: "cost", label: "ថ្លៃដើម", fmt: "money" },
+      { key: "stock", label: "ស្តុក" }, { key: "sold", label: "លក់សរុប" }, { key: "status", label: "ស្ថានភាព", fmt: "badge", options: "activeStatus" },
+    ],
+    fields: [
+      { name: "code", label: "កូដសៀវភៅ", type: "text", required: true, half: true },
+      { name: "title", label: "ចំណងជើង", type: "text", required: true, half: true },
+      { name: "course_id", label: "វគ្គសិក្សា", type: "select", ref: { table: "courses", label: "name" }, half: true },
+      { name: "price", label: "តម្លៃលក់ ($)", type: "number", default: 0, half: true },
+      { name: "cost", label: "ថ្លៃដើម ($)", type: "number", default: 0, half: true },
+      { name: "stock", label: "ស្តុកដំបូង", type: "number", default: 0, half: true },
+      { name: "status", label: "ស្ថានភាព", type: "select", options: "activeStatus", default: "ACTIVE", half: true },
+    ],
+  },
+
   users: {
     key: "users", table: "users", module: "admin", title: "អ្នកប្រើប្រាស់", titleEn: "Users", adminOnly: true,
-    from: "users t", select: "t.id, t.name, t.email, t.role, t.active, t.created_at",
+    from: "users t", select: `t.id, t.name, t.email, t.role, t.active, t.created_at, t.last_login_at, COALESCE(t.login_count,0) AS login_count,
+      (SELECT COUNT(*) FROM activity_logs a WHERE a.user_id=t.id)::int AS actions,
+      (SELECT COUNT(*) FROM activity_logs a WHERE a.user_id=t.id AND a.at > NOW() - interval '30 days')::int AS actions30`,
     search: ["t.name", "t.email"],
     orderBy: "t.id",
     columns: [
       { key: "name", label: "ឈ្មោះ" },
       { key: "email", label: "អ៊ីមែល" },
       { key: "role", label: "តួនាទី", fmt: "badge", options: "role" },
-      { key: "active", label: "សកម្ម" },
+      { key: "active", label: "ស្ថានភាព", fmt: "badge", options: "yesno" },
+      { key: "last_login_at", label: "ចូលចុងក្រោយ", fmt: "datetime" },
+      { key: "login_count", label: "ចំនួនដងចូល" },
+      { key: "actions30", label: "សកម្មភាព ៣០ថ្ងៃ" },
+      { key: "actions", label: "សកម្មភាពសរុប" },
     ],
     fields: [
       { name: "name", label: "ឈ្មោះ", type: "text", required: true, half: true },
       { name: "email", label: "អ៊ីមែល (សម្រាប់ចូលប្រព័ន្ធ)", type: "email", required: true, half: true },
       { name: "role", label: "តួនាទី", type: "select", options: "role", default: "STAFF", half: true },
+      { name: "active", label: "សកម្ម (អាចចូលប្រព័ន្ធ)", type: "select", options: "yesno", default: "true", half: true },
       { name: "password", label: "ពាក្យសម្ងាត់ (ទុកទទេ = មិនប្តូរ)", type: "password", half: true },
     ],
   },

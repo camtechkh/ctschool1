@@ -248,6 +248,7 @@ await q(`INSERT INTO notices (title,body,notice_date) VALUES ($1,$2,$3)`, ["ឈ�
 
 // other income + an issued certificate
 await q(`INSERT INTO incomes (income_date,category,description,amount,method) VALUES ($1,'BOOK','លក់សៀវភៅ English Book 1',24,'CASH'),($2,'CERTIFICATE','ថ្លៃសញ្ញាបត្រ',6,'ABA')`, [d(-2), d(-6)]);
+await q(`INSERT INTO books (code,title,course_id,price,cost,stock) VALUES ('BK-001','English Book 1',$1,12,7,30),('BK-002','Microsoft Office (ខ្មែរ)',$2,8,4,20)`, [courseIds[3], courseIds[0]]);
 await q("COMMIT");
 await fixups();
 await q("UPDATE classes SET capacity = CASE WHEN days='Sat,Sun' THEN 20 ELSE 15 END");

@@ -84,7 +84,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
                     <td className={td}>{s.total ? `${Math.round((100 * s.present) / s.total)}%` : "-"}</td>
                     <td className={td}>
                       <form action={setEnrollmentStatus.bind(null, id, s.id, `/classes/${id}`)} className="flex items-center gap-1">
-                        <select name="status" defaultValue={s.status} className={`${input} w-auto py-1 text-xs`}>
+                        <select name="status" defaultValue={s.status} className={`${input} !w-auto py-1 text-xs`}>
                           {optionList("enrollStatus").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                         </select>
                         <button className="text-xs text-sky-300">✓</button>

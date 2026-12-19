@@ -141,7 +141,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                       <td className={td}>{c.total ? `${Math.round((100 * c.present) / c.total)}% (${c.present}/${c.total})` : "-"}</td>
                       <td className={td}>
                         <form action={setEnrollmentStatus.bind(null, c.id, id, ret)} className="flex items-center gap-1">
-                          <select name="status" defaultValue={c.status} className={`${input} w-auto py-1 text-xs`}>
+                          <select name="status" defaultValue={c.status} className={`${input} !w-auto py-1 text-xs`}>
                             {optionList("enrollStatus").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                           </select>
                           <button className="text-xs text-sky-300">✓</button>
@@ -151,7 +151,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                         <details>
                           <summary className="cursor-pointer text-xs text-amber-300">⇄ ប្តូរថ្នាក់</summary>
                           <form action={moveStudent.bind(null, c.id, id)} className="mt-1 flex gap-1">
-                            <select name="class_id" className={`${input} w-auto py-1 text-xs`}>
+                            <select name="class_id" className={`${input} !w-auto py-1 text-xs`}>
                               {otherClasses.filter((o) => o.id !== c.id).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                             </select>
                             <button className="text-xs text-sky-300">✓</button>

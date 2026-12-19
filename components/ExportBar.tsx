@@ -6,8 +6,8 @@ import { useState } from "react";
  * target: id of the element to export. Tables inside it become the Excel sheet.
  * Elements with class "no-export" are left out of Excel, PDF and image.
  */
-export default function ExportBar({ target, filename, title, landscape = false, only }: {
-  target: string; filename: string; title?: string; landscape?: boolean; only?: ("print" | "excel" | "pdf" | "image")[];
+export default function ExportBar({ target, filename, title, landscape = false, only, share = false }: {
+  target: string; filename: string; title?: string; landscape?: boolean; only?: ("print" | "excel" | "pdf" | "image")[]; share?: boolean;
 }) {
   const [busy, setBusy] = useState("");
   const show = (k: "print" | "excel" | "pdf" | "image") => !only || only.includes(k);
@@ -39,6 +39,29 @@ export default function ExportBar({ target, filename, title, landscape = false, 
     const a = document.createElement("a");
     a.href = c.toDataURL("image/png");
     a.download = `${filename}_${stamp}.png`;
+    a.click();
+  });
+
+  // Share the image (Telegram, Messenger... on phones). Desktop without file-share: copy image, else download.
+  const doShare = () => run("share", async () => {
+    const c = await snapshot();
+    const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/png"));
+    const file = new File([blob], `${filename}_${stamp}.png`, { type: "image/png" });
+    const nav = navigator as any;
+    if (nav.canShare && nav.canShare({ files: [file] })) {
+      try { await nav.share({ files: [file], title: title || filename }); } catch (e) { if ((e as Error).name !== "AbortError") throw e; }
+      return;
+    }
+    if (navigator.clipboard && (window as any).ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new (window as any).ClipboardItem({ "image/png": blob })]);
+        alert("បានចម្លងរូបភាព ✓ — បិទភ្ជាប់ (Ctrl+V) ក្នុង Telegram / Messenger បាន");
+        return;
+      } catch {}
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
     a.click();
   });
 
@@ -110,6 +133,7 @@ export default function ExportBar({ target, filename, title, landscape = false, 
       {show("excel") && <button type="button" className={b} disabled={!!busy} onClick={excel}>{busy === "excel" ? "…" : "📗"} Excel</button>}
       {show("pdf") && <button type="button" className={b} disabled={!!busy} onClick={pdf}>{busy === "pdf" ? "…" : "📕"} PDF</button>}
       {show("image") && <button type="button" className={b} disabled={!!busy} onClick={image}>{busy === "image" ? "…" : "🖼️"} រូបភាព</button>}
+      {share && <button type="button" className={b} disabled={!!busy} onClick={doShare}>{busy === "share" ? "…" : "📤"} ផ្ញើ / ចែករំលែក</button>}
     </div>
   );
 }

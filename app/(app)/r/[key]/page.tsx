@@ -71,6 +71,10 @@ export default async function ResourcePage({ params, searchParams }: { params: P
       <PageHeader title={res.title} sub={`${mod.icon} ${mod.kh} · ${mod.en} — សរុប ${n}`}>
         {!showForm && <Link href={qs({ new: 1 })} className={btnPrimary}>＋ បន្ថែមថ្មី</Link>}
         {key === "leads" && <Link href="/students/new" className={btnGhost}>📝 ចុះឈ្មោះសិស្សថ្មី</Link>}
+        {key === "users" && <Link href="/activity" className={btnGhost}>📊 ប្រវត្តិសកម្មភាព</Link>}
+        {key === "books" && <Link href="/books" className={btnGhost}>📚 លក់ / ស្តុក / របាយការណ៍</Link>}
+        {key === "staff" && <Link href="/staff-attendance" className={btnGhost}>🗓️ កត់ត្រាវត្តមាន</Link>}
+        {key === "staff" && <Link href="/salary" className={btnGhost}>💵 របាយការណ៍ប្រាក់ខែ</Link>}
         <ExportBar target="list-area" filename={res.titleEn} title={res.title} landscape={res.columns.length > 6} />
       </PageHeader>
       <Flash sp={sp} />
@@ -94,7 +98,7 @@ export default async function ResourcePage({ params, searchParams }: { params: P
         <form className="mb-3 flex flex-wrap gap-2">
           <input name="q" defaultValue={sp.q} placeholder="ស្វែងរក..." className={`${input} max-w-xs`} />
           {res.filters?.map((f) => (
-            <select key={f.name} name={f.name} defaultValue={sp[f.name] || ""} className={`${input} w-auto`}>
+            <select key={f.name} name={f.name} defaultValue={sp[f.name] || ""} className={`${input} !w-auto`}>
               <option value="">{f.label}: ទាំងអស់</option>
               {optionList(f.options).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
@@ -121,8 +125,10 @@ export default async function ResourcePage({ params, searchParams }: { params: P
                   {res.columns.map((c) => {
                     const v = r[c.key];
                     let content: React.ReactNode = v ?? "-";
-                    if (c.fmt === "money") content = money(v);
+                    if (c.fmt === "badge" && typeof v === "boolean") content = <Badge value={String(v)} options={c.options!} />;
+                    else if (c.fmt === "money") content = money(v);
                     else if (c.fmt === "date") content = date(v);
+                    else if (c.fmt === "datetime") content = v ? new Date(v).toLocaleString("en-GB", { timeZone: "Asia/Phnom_Penh", dateStyle: "medium", timeStyle: "short" }) : "-";
                     else if (c.fmt === "badge") content = <Badge value={v} options={c.options!} />;
                     else if (typeof v === "boolean") content = v ? "✓" : "✗";
                     else if (typeof v === "string" && v.length > 60) content = v.slice(0, 60) + "…";

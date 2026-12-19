@@ -57,6 +57,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   return (
     <div>
       <PageHeader title="តារាងវត្តមាន" sub="🗓️ ជ្រើសរើសវេន/ម៉ោង និងថ្នាក់ ដើម្បីកត់ត្រា ឬមើលវត្តមានសិស្សតាមខែ">
+        <Link href={`/attendance/all?month=${month}`} className={btnGhost}>🗜️ រូបភាពគ្រប់ថ្នាក់ (ZIP)</Link>
         <Link href="/attendance/report" className={btnGhost}>📊 របាយការណ៍វត្តមាន</Link>
       </PageHeader>
       <Flash sp={sp} />

@@ -38,7 +38,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
       <Card title={`⏰ សិស្សជិត/លើសកំណត់បង់ប្រាក់ (${due.length}) · ${money(total)}`} right={<ExportBar target="due-table" filename="Payment_Due" title="សិស្សជិត/លើសកំណត់បង់ប្រាក់" landscape />}>
         <form className="mb-3 flex items-center gap-2 print:hidden">
           <span className="text-sm text-slate-400">បង្ហាញកំណត់ក្នុងរយៈ</span>
-          <select name="days" defaultValue={days} className={`${input} w-auto`}>
+          <select name="days" defaultValue={days} className={`${input} !w-auto`}>
             {[0, 3, 7, 14, 30].map((d) => <option key={d} value={d}>{d === 0 ? "លើសកំណត់ / ថ្ងៃនេះ" : `${d} ថ្ងៃខាងមុខ`}</option>)}
           </select>
           <button className="rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-200">បង្ហាញ</button>

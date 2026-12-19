@@ -21,9 +21,9 @@ export default function PeriodFilter({ path, period, keep = {}, children }: {
       </div>
       <form className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-slate-400">ពីថ្ងៃ</span>
-        <input type="date" name="from" defaultValue={period.from} className={`${input} w-auto`} />
+        <input type="date" name="from" defaultValue={period.from} className={`${input} !w-auto`} />
         <span className="text-xs text-slate-400">ដល់ថ្ងៃ</span>
-        <input type="date" name="to" defaultValue={period.to} className={`${input} w-auto`} />
+        <input type="date" name="to" defaultValue={period.to} className={`${input} !w-auto`} />
         {children}
         <button className={btnGhost}>🔍 ត្រង</button>
       </form>

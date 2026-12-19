@@ -30,9 +30,9 @@ export default async function AttendanceReport({ searchParams }: { searchParams:
       </PageHeader>
       <Card>
         <form className="mb-4 flex flex-wrap gap-2 print:hidden">
-          <input type="date" name="from" defaultValue={from} className={`${input} w-auto`} />
-          <input type="date" name="to" defaultValue={to} className={`${input} w-auto`} />
-          <select name="class" defaultValue={classId || ""} className={`${input} w-auto`}>
+          <input type="date" name="from" defaultValue={from} className={`${input} !w-auto`} />
+          <input type="date" name="to" defaultValue={to} className={`${input} !w-auto`} />
+          <select name="class" defaultValue={classId || ""} className={`${input} !w-auto`}>
             <option value="">គ្រប់ថ្នាក់</option>
             {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>

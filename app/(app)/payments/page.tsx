@@ -30,11 +30,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         <ExportBar target="pay-table" filename="Payments" title="ការទូទាត់" landscape />
       </PageHeader>
       <PeriodFilter path="/payments" period={per} keep={{ method, q }}>
-        <select name="method" defaultValue={method} className={`${input} w-auto`}>
+        <select name="method" defaultValue={method} className={`${input} !w-auto`}>
           <option value="">គ្រប់មធ្យោបាយ</option>
           {optionList("method").map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <input name="q" defaultValue={q} placeholder="ស្វែងរក លេខបង្កាន់ដៃ សិស្ស..." className={`${input} w-56`} />
+        <input name="q" defaultValue={q} placeholder="ស្វែងរក លេខបង្កាន់ដៃ សិស្ស..." className={`${input} !w-56`} />
       </PeriodFilter>
       <div className="mb-4 flex flex-wrap gap-2">
         {byMethod.map(([k, v]) => <div key={k} className="rounded-lg border border-white/10 bg-[#161b22] px-3 py-2 text-sm"><Badge value={k} options="method" /> <span className="ml-1 text-white">{money(v as number)}</span></div>)}

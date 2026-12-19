@@ -30,15 +30,15 @@ export default async function IncomePage({ searchParams }: { searchParams: Promi
         <Link href="/r/incomes?new=1" className={btnPrimary}>＋ កត់ត្រាចំណូល</Link>
       </PageHeader>
       <PeriodFilter path="/income" period={per} keep={{ category: cat, method, q }}>
-        <select name="category" defaultValue={cat} className={`${input} w-auto`}>
+        <select name="category" defaultValue={cat} className={`${input} !w-auto`}>
           <option value="">គ្រប់ប្រភេទ</option>
           {optionList("incomeCategory").map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <select name="method" defaultValue={method} className={`${input} w-auto`}>
+        <select name="method" defaultValue={method} className={`${input} !w-auto`}>
           <option value="">គ្រប់មធ្យោបាយ</option>
           {optionList("method").map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <input name="q" defaultValue={q} placeholder="ស្វែងរក..." className={`${input} w-48`} />
+        <input name="q" defaultValue={q} placeholder="ស្វែងរក..." className={`${input} !w-48`} />
       </PeriodFilter>
       <Card>
         <div className="overflow-x-auto" id="inc-table">

@@ -11,6 +11,7 @@ import { sendTelegram, telegramConfig, tgApi, esc } from "./telegram";
 import { money, date, todayISO } from "./format";
 import { OPTIONS } from "./options";
 import { nextNumber, receiptNo, ym, addMonths } from "./numbering";
+import { logActivity } from "./activity";
 
 const back = (path: string, params: Record<string, string>): never =>
   redirect(path + (path.includes("?") ? "&" : "?") + new URLSearchParams(params).toString());
@@ -20,7 +21,7 @@ const isRedirect = (e: any) => typeof e?.digest === "string" && e.digest.startsW
 // ---------------- Students ----------------
 /** New student + optional class + payment plan (TCC style) */
 export async function createStudent(fd: FormData) {
-  await requireSession(FINANCE_ROLES);
+  const session = await requireSession(FINANCE_ROLES);
   const g = (k: string) => String(fd.get(k) ?? "").trim();
   const name = g("name_kh");
   if (!name) back("/students/new", { err: "សូមបញ្ចូលឈ្មោះសិស្ស" });
@@ -89,6 +90,7 @@ export async function createStudent(fd: FormData) {
   } finally {
     client.release();
   }
+  await logActivity(session, "បន្ថែមសិស្សថ្មី", `${name} (${plan})`);
   revalidatePath("/", "layout");
   if (invoiceId) back(`/invoices/${invoiceId}`, { ok: "បានបង្កើតសិស្សថ្មី និងវិក្កយបត្ររួចរាល់" });
   back(`/students/${studentId}`, { ok: "បានបង្កើតសិស្សថ្មីរួចរាល់" });
@@ -128,7 +130,8 @@ export async function moveStudent(oldClassId: number, studentId: number, fd: For
 
 // ---------------- Finance ----------------
 export async function cancelInvoice(invoiceId: number, undo: boolean) {
-  await requireSession(["ADMIN", "ACCOUNTANT"]);
+  const session = await requireSession(["ADMIN", "ACCOUNTANT"]);
+  await logActivity(session, undo ? "ស្តារវិក្កយបត្រ" : "លុបចោលវិក្កយបត្រ", `#${invoiceId}`);
   await sql("UPDATE invoices SET cancelled=$1 WHERE id=$2", [!undo, invoiceId]);
   revalidatePath("/", "layout");
   back(`/invoices/${invoiceId}`, { ok: undo ? "បានស្តារវិក្កយបត្រ" : "បានលុបចោលវិក្កយបត្រ" });
@@ -148,7 +151,7 @@ export async function addMonthlyInvoice(studentId: number, fd: FormData) {
 }
 
 export async function paySalary(personType: "TEACHER" | "STAFF", personId: number, month: string, fd: FormData) {
-  await requireSession(["ADMIN", "ACCOUNTANT"]);
+  const session = await requireSession(["ADMIN", "ACCOUNTANT"]);
   const amount = Number(fd.get("amount") || 0);
   const method = String(fd.get("method") || "CASH");
   const ret = `/salary?month=${month}`;
@@ -169,6 +172,7 @@ export async function paySalary(personType: "TEACHER" | "STAFF", personId: numbe
   } finally {
     client.release();
   }
+  await logActivity(session, "បើកប្រាក់ខែ", `${p?.name} ${month} $${amount}`);
   revalidatePath("/", "layout");
   back(ret, { ok: `បានបើកប្រាក់ខែ ${p?.name} ${money(amount)} (កត់ត្រាជាចំណាយ)` });
 }
@@ -230,8 +234,8 @@ export async function saveAttendanceMonth(classId: number, month: string, fd: Fo
     }
     note = ` · Telegram: ផ្ញើបាន ${sent}${fail ? `, មិនបាន ${fail}` : ""}`;
   }
+  await logActivity(s, "កត់ត្រាវត្តមាន", `ថ្នាក់ #${classId} ខែ ${month} (${Object.keys(data).length} ក្រឡា)`);
   revalidatePath("/attendance");
-  void s;
   back(`/attendance?class=${classId}&month=${month}`, { ok: "បានរក្សាទុកវត្តមាន" + note });
 }
 

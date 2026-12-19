@@ -24,7 +24,7 @@ export default async function DailyClosing({ searchParams }: { searchParams: Pro
       </PageHeader>
       <form className="mb-4 flex items-center gap-2 print:hidden">
         <span className="text-sm text-slate-400">កាលបរិច្ឆេទ</span>
-        <input type="date" name="date" defaultValue={day} className={`${input} w-auto`} />
+        <input type="date" name="date" defaultValue={day} className={`${input} !w-auto`} />
         <button className={btnGhost}>មើល</button>
       </form>
       <div id="close-area" className="space-y-4">

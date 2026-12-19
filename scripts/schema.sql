@@ -273,3 +273,60 @@ CREATE TABLE IF NOT EXISTS telegram_logs (
   ok          BOOLEAN DEFAULT TRUE,
   error       TEXT DEFAULT ''
 );
+
+-- =====================================================================
+-- v1.2 additions
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS staff_attendance (
+  id          SERIAL PRIMARY KEY,
+  person_type TEXT NOT NULL,                        -- TEACHER | STAFF
+  person_id   INT NOT NULL,
+  att_date    DATE NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'P',            -- P | A | L | E
+  UNIQUE (person_type, person_id, att_date)
+);
+
+CREATE TABLE IF NOT EXISTS books (
+  id         SERIAL PRIMARY KEY,
+  code       TEXT NOT NULL UNIQUE,
+  title      TEXT NOT NULL,
+  course_id  INT REFERENCES courses(id) ON DELETE SET NULL,
+  price      NUMERIC(12,2) NOT NULL DEFAULT 0,
+  cost       NUMERIC(12,2) NOT NULL DEFAULT 0,
+  stock      INT NOT NULL DEFAULT 0,
+  status     TEXT NOT NULL DEFAULT 'ACTIVE'
+);
+
+CREATE TABLE IF NOT EXISTS book_sales (
+  id         SERIAL PRIMARY KEY,
+  book_id    INT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+  student_id INT REFERENCES students(id) ON DELETE SET NULL,
+  qty        INT NOT NULL DEFAULT 1,
+  price      NUMERIC(12,2) NOT NULL,
+  method     TEXT NOT NULL DEFAULT 'CASH',
+  sale_date  DATE NOT NULL DEFAULT CURRENT_DATE,
+  income_id  INT REFERENCES incomes(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS book_stock_in (
+  id        SERIAL PRIMARY KEY,
+  book_id   INT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+  qty       INT NOT NULL,
+  cost      NUMERIC(12,2) NOT NULL DEFAULT 0,
+  in_date   DATE NOT NULL DEFAULT CURRENT_DATE,
+  expense_id INT REFERENCES expenses(id) ON DELETE SET NULL,
+  note      TEXT DEFAULT ''
+);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS login_count INT DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id        SERIAL PRIMARY KEY,
+  at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  user_id   INT REFERENCES users(id) ON DELETE SET NULL,
+  user_name TEXT DEFAULT '',
+  action    TEXT NOT NULL,
+  detail    TEXT DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS activity_logs_at ON activity_logs (at DESC);

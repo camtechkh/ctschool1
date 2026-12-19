@@ -39,6 +39,7 @@ export const MODULES: Module[] = [
       { href: "/payments", label: "ការទូទាត់", roles: FINANCE_ROLES },
       { href: "/income", label: "ចំណូល", roles: FINANCE_ROLES },
       { href: "/r/expenses", label: "ចំណាយ", roles: FINANCE_ROLES },
+      { href: "/books", label: "សៀវភៅ (លក់ / ស្តុក)", roles: FINANCE_ROLES },
       { href: "/net-balance", label: "ចំណេញ-ខាត", roles: MONEY },
       { href: "/daily-closing", label: "បិទបញ្ជីប្រចាំថ្ងៃ", roles: FINANCE_ROLES },
       { href: "/reports", label: "របាយការណ៍", roles: MONEY },
@@ -48,7 +49,9 @@ export const MODULES: Module[] = [
     key: "attendance", kh: "គ្រប់គ្រងវត្តមាន", en: "Attendance", icon: "🗓️",
     items: [
       { href: "/attendance", label: "តារាងវត្តមាន (ប្រចាំខែ)" },
+      { href: "/attendance/all", label: "រូបភាពគ្រប់ថ្នាក់ (ZIP)" },
       { href: "/attendance/report", label: "របាយការណ៍វត្តមាន" },
+      { href: "/staff-attendance", label: "វត្តមានបុគ្គលិក / គ្រូ", roles: FINANCE_ROLES },
     ],
   },
   {
@@ -64,7 +67,9 @@ export const MODULES: Module[] = [
       { href: "/r/staff", label: "បុគ្គលិក" },
       { href: "/notifications", label: "ការជូនដំណឹង / Telegram" },
       { href: "/r/notices", label: "សេចក្តីជូនដំណឹង" },
+      { href: "/staff-attendance", label: "កត់ត្រាវត្តមានបុគ្គលិក", roles: FINANCE_ROLES },
       { href: "/r/users", label: "អ្នកប្រើប្រាស់", roles: ["ADMIN"] },
+      { href: "/activity", label: "ព័ត៌មានប្រើប្រាស់", roles: ["ADMIN"] },
       { href: "/settings", label: "ការកំណត់", roles: ["ADMIN"] },
     ],
   },

@@ -26,7 +26,7 @@ export default async function TeacherReports({ searchParams }: { searchParams: P
         <ExportBar target="tr-table" filename={`Teacher_Report_${month}`} title={`របាយការណ៍ពីគ្រូ ${month}`} landscape />
       </PageHeader>
       <form className="mb-4 flex items-center gap-2 print:hidden">
-        <input type="month" name="month" defaultValue={month} className={`${input} w-auto`} />
+        <input type="month" name="month" defaultValue={month} className={`${input} !w-auto`} />
         <button className={btnGhost}>បង្ហាញ</button>
       </form>
       {missing.length > 0 && (

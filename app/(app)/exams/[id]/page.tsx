@@ -48,7 +48,7 @@ export default async function ExamPage({ params, searchParams }: { params: Promi
                   <tr key={r.id}>
                     <td className={`${td} text-slate-500`}>{i + 1}</td><td className={td}>{r.code}</td>
                     <td className={td}><Link href={`/students/${r.id}`} className="hover:underline">{r.name_kh}</Link></td>
-                    <td className={td}><input name={`score_${r.id}`} type="number" step="any" min={0} max={ex.max_score} defaultValue={r.score ?? ""} className={`${input} w-24`} /></td>
+                    <td className={td}><input name={`score_${r.id}`} type="number" step="any" min={0} max={ex.max_score} defaultValue={r.score ?? ""} className={`${input} !w-24`} /></td>
                     <td className={td}>{r.score != null ? grade((100 * r.score) / ex.max_score) : "-"}</td>
                     <td className={td}>{rank(r.score)}</td>
                     <td className={td}><input name={`remark_${r.id}`} defaultValue={r.remark ?? ""} className={`${input} min-w-32`} /></td>

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql, one, pool } from "./db";
 import { RESOURCES } from "./resources";
-import { createSession, destroySession, requireSession } from "./auth";
+import { createSession, destroySession, requireSession, getSession } from "./auth";
+import { logActivity } from "./activity";
 
 const back = (path: string, params: Record<string, string>) =>
   redirect(path + (path.includes("?") ? "&" : "?") + new URLSearchParams(params).toString());
@@ -33,10 +34,13 @@ export async function login(_: unknown, fd: FormData) {
   const u = await one<any>("SELECT * FROM users WHERE LOWER(email)=$1 AND active", [email]);
   if (!u || !bcrypt.compareSync(password, u.password_hash)) return { error: "អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ", email };
   await createSession({ id: u.id, name: u.name, email: u.email, role: u.role });
+  await sql("UPDATE users SET last_login_at=NOW(), login_count=COALESCE(login_count,0)+1 WHERE id=$1", [u.id]);
+  await logActivity({ id: u.id, name: u.name, email: u.email, role: u.role }, "ចូលប្រព័ន្ធ");
   redirect("/dashboard");
 }
 
 export async function logout() {
+  await logActivity(await getSession(), "ចាកចេញ");
   await destroySession();
   redirect("/login");
 }
@@ -45,7 +49,7 @@ export async function logout() {
 export async function saveRecord(key: string, fd: FormData) {
   const res = RESOURCES[key];
   if (!res) throw new Error("Unknown resource");
-  await requireSession(res.adminOnly ? ["ADMIN"] : undefined);
+  const session = await requireSession(res.adminOnly ? ["ADMIN"] : undefined);
   const id = Number(fd.get("id") || 0);
   const ret = String(fd.get("_return") || `/r/${key}`);
 
@@ -93,6 +97,7 @@ export async function saveRecord(key: string, fd: FormData) {
     const msg = pgError(e);
     back(ret, { err: msg, ...(id ? { edit: String(id) } : { new: "1" }) });
   }
+  await logActivity(session, id ? "កែប្រែ" : "បន្ថែម", `${res.title}${id ? " #" + id : ""} ${String(fd.get("name") || fd.get("name_kh") || fd.get("title") || fd.get("description") || fd.get("number") || "")}`);
   revalidatePath("/", "layout");
   back(ret, { ok: id ? "បានកែប្រែរួចរាល់" : "បានរក្សាទុករួចរាល់" });
 }
@@ -108,6 +113,7 @@ export async function deleteRecord(key: string, id: number, ret?: string) {
   } catch (e) {
     back(to, { err: pgError(e) });
   }
+  await logActivity(s, "លុប", `${res.title} #${id}`);
   revalidatePath("/", "layout");
   back(to, { ok: "បានលុបរួចរាល់" });
 }
@@ -195,7 +201,7 @@ export async function saveScores(examId: number, fd: FormData) {
 
 // ---------- Finance ----------
 export async function addPayment(invoiceId: number, fd: FormData) {
-  await requireSession(["ADMIN", "ACCOUNTANT", "STAFF"]);
+  const session = await requireSession(["ADMIN", "ACCOUNTANT", "STAFF"]);
   const to = `/invoices/${invoiceId}`;
   const amount = Number(fd.get("amount"));
   if (!(amount > 0)) back(to, { err: "ទឹកប្រាក់មិនត្រឹមត្រូវ" });
@@ -204,12 +210,14 @@ export async function addPayment(invoiceId: number, fd: FormData) {
   await sql("INSERT INTO payments (invoice_id,amount,method,paid_at,note,receipt_no) VALUES ($1,$2,$3,$4,$5,$6)", [
     invoiceId, amount, String(fd.get("method") || "CASH"), paidAt, String(fd.get("note") || ""), await receiptNo(paidAt),
   ]);
+  await logActivity(session, "ទទួលការទូទាត់", `វិក្កយបត្រ #${invoiceId} $${amount}`);
   revalidatePath("/", "layout");
   back(to, { ok: "បានទទួលការទូទាត់" });
 }
 
 export async function deletePayment(invoiceId: number, paymentId: number) {
-  await requireSession(["ADMIN"]);
+  const session = await requireSession(["ADMIN"]);
+  await logActivity(session, "លុបការទូទាត់", `វិក្កយបត្រ #${invoiceId} ការទូទាត់ #${paymentId}`);
   await sql("DELETE FROM payments WHERE id=$1 AND invoice_id=$2", [paymentId, invoiceId]);
   revalidatePath("/", "layout");
   back(`/invoices/${invoiceId}`, { ok: "បានលុបការទូទាត់" });
